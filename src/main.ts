@@ -1,28 +1,41 @@
 import { Application } from 'pixi.js';
-import { contentManager } from './content/ContentManager';
-import { Game } from './game/Game';
-import { loadSettings } from './meta/Settings';
+import '@fontsource/cinzel/600.css';
+import '@fontsource/cinzel/800.css';
+import '@fontsource/crimson-pro/400.css';
+import '@fontsource/crimson-pro/600.css';
+import '@fontsource/crimson-pro/400-italic.css';
 import './styles.css';
+import { loadAll } from './core/assets';
+import { audio } from './core/audio';
+import { Game } from './game';
+import { loadingScreen } from './ui/menus';
+import { btn, h, ui } from './ui/dom';
 
-async function bootstrap(): Promise<void> {
+async function boot(): Promise<void> {
   const app = new Application();
-  await app.init({
-    resizeTo: window,
-    antialias: true,
-    background: 0x0f1720,
-  });
-
-  const mount = document.getElementById('app');
-  if (!mount) {
-    throw new Error('Missing #app element');
-  }
-
-  mount.appendChild(app.canvas);
-  const settings = loadSettings();
-  await contentManager.loadAllForPack(settings.contentPackId);
-  new Game(app);
+  await app.init({ resizeTo: window, antialias: true, background: 0x0d0b09, resolution: Math.min(2, window.devicePixelRatio || 1), autoDensity: true });
+  document.getElementById('app')!.appendChild(app.canvas);
+  const ls = loadingScreen();
+  await Promise.all([
+    loadAll((f, label) => ls.set(f * 0.95, `Loading ${label}…`)),
+    document.fonts.load('600 20px Cinzel'),
+    document.fonts.load('400 16px "Crimson Pro"'),
+  ]);
+  ls.set(1, 'Ready');
+  const game = new Game(app);
+  (window as unknown as { nizam: Game }).nizam = game;
+  // audio needs a user gesture: show a click-to-start veil
+  const start = h('div.start-veil', null, btn('Enter the realm', () => {
+    audio.unlock();
+    audio.preload(['ui_click', 'ui_open', 'hit', 'clang', 'bow', 'arrow_hit', 'arrow_shield', 'death', 'horn_charge', 'drums', 'coins']);
+    start.remove();
+    ls.el.remove();
+    game.toTitle();
+  }, 'gold big'));
+  ui().append(start);
 }
 
-bootstrap().catch((error) => {
-  console.error('Failed to start game:', error);
+boot().catch((e) => {
+  console.error(e);
+  document.body.insertAdjacentHTML('beforeend', `<pre style="color:#f88;padding:20px">Failed to start: ${String(e)}</pre>`);
 });

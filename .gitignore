@@ -3,3 +3,9 @@ dist/
 .vite/
 .DS_Store
 *.log
+
+# regenerable art intermediates (see README: Asset pipeline)
+art/render/
+art/world/
+art/audio/out/
+art/codex/*.png
