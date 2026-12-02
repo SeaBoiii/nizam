@@ -128,9 +128,11 @@ export class BattleHUD {
     const sc = this.scene;
     const k = e.key.toLowerCase();
     if (this.menuOpen && k !== 'escape') return;
-    if (k >= '1' && k <= '4') {
-      this.select(sc.sim.formations[0][+k - 1], e.shiftKey);
-    } else if (k === '0' || k === '`') {
+    // use the physical key so Shift+1..4 still works (Shift turns '1' into '!' etc.)
+    const digit = /^(?:Digit|Numpad)([0-9])$/.exec(e.code)?.[1] ?? (k >= '0' && k <= '9' ? k : null);
+    if (digit && digit >= '1' && digit <= '4') {
+      this.select(sc.sim.formations[0][+digit - 1], e.shiftKey);
+    } else if (digit === '0' || e.code === 'Backquote' || k === '`') {
       this.selected.clear();
       for (const f of sc.sim.formations[0]) if (f.count) this.selected.add(f);
       this.refresh();
