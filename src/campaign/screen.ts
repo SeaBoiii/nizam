@@ -366,7 +366,7 @@ export class CampaignScreen {
   }
 
   // ------------------------------------------------------------------ battles
-  private sideSetup(parties: Party[], extra: Roster | null, playerSide: boolean): BattleSetup['sides'][0] {
+  private sideSetup(parties: Party[], extra: Roster | null, playerSide: boolean, factionId?: string): BattleSetup['sides'][0] {
     const c = this.c;
     const counts = new Map<string, number>();
     const addR = (r: Roster) => {
@@ -375,13 +375,15 @@ export class CampaignScreen {
     parties.forEach((p) => addR(p.roster));
     if (extra) addR(extra);
     const lead = parties[0];
-    const fac = lead ? c.factions.get(playerSide ? c.playerFaction : lead.faction)! : null;
+    // garrison-only sides (siege assaults) have no lead party: take the faction from the caller
+    const fid = playerSide ? c.playerFaction : factionId ?? lead?.faction ?? BANDIT;
+    const fac = c.factions.get(fid) ?? c.factions.get(BANDIT)!;
     const P = c.player;
     return {
       name: playerSide ? P.name + (parties.length > 1 ? ' & allies' : '') : lead ? (lead.kind === 'lord' ? lead.leader : lead.name) : 'Garrison',
-      color: playerSide ? P.color : fac!.color,
-      color2: playerSide ? P.color2 : fac!.color2,
-      emblem: playerSide ? P.emblem : fac!.emblem,
+      color: playerSide ? P.color : fac.color,
+      color2: playerSide ? P.color2 : fac.color2,
+      emblem: playerSide ? P.emblem : fac.emblem,
       troops: [...counts.entries()].map(([id, n]) => ({ id, n })),
       lord: playerSide ? (P.hp > 25 ? P.name : null) : lead && lead.kind === 'lord' ? lead.leader : null,
     };
@@ -390,14 +392,8 @@ export class CampaignScreen {
   fight(mine: Party[], theirs: Party[], siege: Settlement | false, garrison: Roster | null = null): void {
     const c = this.c;
     const biome = siege ? BIOME_OF_WORLD[siege.biome] ?? 'grass' : navToBiome(terrainAt(c.pp.x, c.pp.y));
-    const enemySide = this.sideSetup(theirs, garrison, false);
-    if (siege) {
-      const f = c.factions.get(siege.faction)!;
-      enemySide.name = siege.name;
-      enemySide.color = f.color;
-      enemySide.color2 = f.color2;
-      enemySide.emblem = f.emblem;
-    }
+    const enemySide = this.sideSetup(theirs, garrison, false, siege ? siege.faction : undefined);
+    if (siege) enemySide.name = siege.name;
     const setup: BattleSetup = {
       biome, seed: Math.floor(rand(1, 1e9)), siege: !!siege, defender: 1,
       sides: [this.sideSetup(mine, null, true), enemySide],
@@ -685,6 +681,13 @@ export class CampaignScreen {
             render();
             this.refreshTop();
           }, '', { disabled: !ok, title: ok ? 'Join this kingdom as a vassal. Their wars become yours; you receive a stipend.' : 'Requires 50 renown' }));
+        }
+        if (s.kind !== 'village' && s.owner !== 'player' && s.faction !== c.playerFaction && s.faction !== BANDIT) {
+          pol.append(btn(`⚔ Declare war on ${f.short} & besiege`, () => {
+            if (!confirm(`Besieging ${s.name} means war with ${f.name}. Continue?`)) return;
+            close();
+            this.startSiege(s);
+          }, 'danger small', { disabled: pp.roster.healthy < 10, title: pp.roster.healthy < 10 ? 'You need at least 10 healthy troops' : '' }));
         }
         if (c.player.vassalOf && c.player.vassalOf === s.faction) {
           pol.append(btn('Renounce your oath', () => {

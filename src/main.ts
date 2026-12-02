@@ -15,6 +15,12 @@ async function boot(): Promise<void> {
   const app = new Application();
   await app.init({ resizeTo: window, antialias: true, background: 0x0d0b09, resolution: Math.min(2, window.devicePixelRatio || 1), autoDensity: true });
   document.getElementById('app')!.appendChild(app.canvas);
+  // the game uses right-click for orders: never show the browser menu (except in text fields)
+  window.addEventListener('contextmenu', (e) => {
+    const t = e.target as HTMLElement | null;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+    e.preventDefault();
+  });
   const ls = loadingScreen();
   await Promise.all([
     loadAll((f, label) => ls.set(f * 0.95, `Loading ${label}…`)),

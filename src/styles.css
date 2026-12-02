@@ -223,7 +223,7 @@ input[type='range'] { accent-color: var(--gold); }
 .summary h2 { margin-top: 0; }
 
 /* ---------------------------------------------------------------- battle HUD */
-.bhud { position: fixed; inset: 0; pointer-events: none; }
+#ui > .bhud { position: fixed; inset: 0; pointer-events: none; }
 .bhud > * { pointer-events: auto; }
 .bhud.paused::after { content: 'PAUSED'; position: fixed; top: 92px; left: 50%; transform: translateX(-50%); font-family: var(--display); letter-spacing: 0.4em; color: var(--gold-hi); text-shadow: 0 2px 8px #000; pointer-events: none; }
 .btop { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; background: var(--panel); border: 1px solid #6b5132; border-radius: 6px; padding: 6px 14px; box-shadow: var(--shadow); }
